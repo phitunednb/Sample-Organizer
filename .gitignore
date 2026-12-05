@@ -1,0 +1,26 @@
+# Build-Ausgabe (wird als Release-ZIP veröffentlicht)
+Sample Organizer/
+Sample_Organizer_Windows.zip
+
+# Python-Caches und Build-Artefakte
+__pycache__/
+*.py[cod]
+build/
+dist/
+*.spec
+
+# Lokale Einstellungen und Sitzungsdaten
+config.json
+.venv/
+.freebuff/
+.cloud-attachments/
+
+# Temporäre Dateien
+_tmp*
+*.log
+*.bak
+
+# Betriebssystem
+Thumbs.db
+desktop.ini
+.DS_Store
