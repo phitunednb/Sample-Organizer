@@ -45,6 +45,13 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
 
+      # Der Lauf veroeffentlicht ohne menschliche Kontrolle jede Aenderung
+      # auf main. Der Smoke-Test stoppt ihn, bevor eine kaputte EXE ins
+      # Release wandert.
+      - name: Run smoke test
+        shell: bash
+        run: python tests/smoke_test.py
+
       - name: Create app_icon.ico from LOGO.png
         shell: bash
         run: |
@@ -100,13 +107,6 @@ jobs:
           test -f "Einzeln/$EXE_NAME.exe"
           ls -l "Einzeln/$EXE_NAME.exe"
 
-      - name: Prepare the release asset
-        shell: bash
-        run: |
-          mkdir -p release
-          cp "Einzeln/$EXE_NAME.exe" "release/$ASSET_NAME"
-          sha256sum "release/$ASSET_NAME" | tee release-sha256.txt
-
       # Ohne eigene Tag-Angabe zielt der Lauf auf das neueste Release, also
       # auf das, worauf "releases/latest" im README verweist. Wird ein neues
       # Release veroeffentlicht, baut der release-Trigger dessen Tag.
@@ -134,7 +134,10 @@ jobs:
           echo "$release_id" > release-id.txt
           echo "Release: $tag (ID $release_id)"
 
+          mkdir -p release
           cp "Einzeln/$EXE_NAME.exe" "release/$NEW_ASSET_NAME"
+          sha256sum "release/$NEW_ASSET_NAME" | tee release-sha256.txt
+
           gh release upload "$tag" "release/$NEW_ASSET_NAME" \
             --repo "$GITHUB_REPOSITORY" \
             --clobber
@@ -167,9 +170,22 @@ jobs:
             echo "Alte EXE entfernt."
           fi
 
-          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/assets/$new_id" \
-            -f name="$ASSET_NAME"
-          echo "Neue EXE heisst jetzt $ASSET_NAME."
+          # Umbenennen mit Wiederholung: die alte EXE ist zu diesem Zeitpunkt
+          # schon entfernt, ein einmaliger Fehler wuerde den Download-Link
+          # bis zum naechsten Push ins Leere zeigen lassen.
+          for versuch in 1 2 3; do
+            if gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/assets/$new_id" \
+              -f name="$ASSET_NAME" --jq .name > /dev/null; then
+              echo "Neue EXE heisst jetzt $ASSET_NAME."
+              break
+            fi
+            if [ "$versuch" = "3" ]; then
+              echo "[FEHLER] Umbenennen fehlgeschlagen; die EXE liegt als $NEW_ASSET_NAME im Release."
+              exit 1
+            fi
+            echo "Umbenennen fehlgeschlagen, naechster Versuch in 5 Sekunden ..."
+            sleep 5
+          done
 
       - name: Check the uploaded asset
         shell: bash
@@ -183,11 +199,11 @@ jobs:
           rest="$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" \
             --jq "[.[] | select(.name == \"$NEW_ASSET_NAME\")] | length")"
 
-          echo "lokal:       $(stat -c%s "release/$ASSET_NAME") Bytes"
+          echo "lokal:       $(stat -c%s "release/$NEW_ASSET_NAME") Bytes"
           echo "im Release:  $im_release Bytes"
           echo "Temp-Assets: $rest"
           test -n "$im_release"
-          test "$im_release" = "$(stat -c%s "release/$ASSET_NAME")"
+          test "$im_release" = "$(stat -c%s "release/$NEW_ASSET_NAME")"
           test "$rest" = "0"
 
       - name: Write run summary
@@ -198,6 +214,6 @@ jobs:
             echo ""
             echo "- Release: \`$(cat release-tag.txt)\`"
             echo "- Commit: \`$GITHUB_SHA\`"
-            echo "- Groesse: $(stat -c%s "release/$ASSET_NAME") Bytes"
+            echo "- Groesse: $(stat -c%s "release/$NEW_ASSET_NAME") Bytes"
             echo "- SHA256: \`$(cut -d' ' -f1 release-sha256.txt)\`"
           } >> "$GITHUB_STEP_SUMMARY"
