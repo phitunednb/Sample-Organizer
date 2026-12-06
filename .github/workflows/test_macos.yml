@@ -4,6 +4,9 @@ on:
   workflow_dispatch:
   push:
     paths:
+      - "sample_organizer.py"
+      - "languages.json"
+      - "help_images/**"
       - "tests/**"
       - ".github/workflows/test_macos.yml"
       - "requirements.txt"

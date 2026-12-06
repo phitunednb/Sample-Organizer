@@ -44,7 +44,7 @@ Sample Organizer is a portable Windows app for musicians, producers and sound de
 2. Start it from any folder, including the Desktop; everything is inside this single file.
 3. On the first start Windows may show “Windows protected your PC”: click **More info** → **Run anyway**. The first start also takes a few seconds longer, because the file unpacks itself into a temporary folder.
 
-> **Building from source:** `Build_Exe.bat` creates the folder build (`Sample Organizer.exe` plus `_internal` – keep both together), `Build_Exe_Einzeln.bat` creates the single file in `Einzeln\`.
+> **Building from source:** `Build_Exe.bat` creates the folder build (`Sample Organizer.exe` plus `_internal` – keep both together), `Build_Exe_Einzeln.bat` creates the single file in `Einzeln\`. Run `python tests/smoke_test.py` (no window) and `python tests/gui_smoke.py` (hidden windows) to check the build.
 
 ### macOS
 
@@ -111,7 +111,7 @@ MIT License – free to use, modify and share. See [LICENSE](LICENSE).
 2. Starte sie aus jedem Ordner, auch vom Desktop; alles steckt in dieser einen Datei.
 3. Beim ersten Start kann „Windows hat den PC geschützt“ erscheinen: **Weitere Informationen** → **Trotzdem ausführen**. Der erste Start dauert außerdem ein paar Sekunden länger, weil sich die Datei in einen Temp-Ordner entpackt.
 
-> **Selbst bauen:** `Build_Exe.bat` erzeugt den Ordner-Build (`Sample Organizer.exe` mit `_internal` – beides zusammen lassen), `Build_Exe_Einzeln.bat` die Einzeldatei in `Einzeln\`.
+> **Selbst bauen:** `Build_Exe.bat` erzeugt den Ordner-Build (`Sample Organizer.exe` mit `_internal` – beides zusammen lassen), `Build_Exe_Einzeln.bat` die Einzeldatei in `Einzeln\`. Zum Prüfen: `python tests/smoke_test.py` (ohne Fenster) und `python tests/gui_smoke.py` (Fenster nur versteckt).
 
 ### macOS
 

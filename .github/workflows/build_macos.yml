@@ -7,11 +7,11 @@ on:
       - ".github/workflows/build_macos.yml"
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   # Zwei Laeufe hintereinander statt gleichzeitig: beide laden dasselbe
-  # Asset hoch, ein paralleler Lauf wuerde das Release-Asset ueberschreiben.
+  # Lauf-Artefakt hoch, ein paralleler Lauf wuerde es ueberschreiben.
   group: build-macos
   cancel-in-progress: false
 
@@ -22,7 +22,6 @@ jobs:
     env:
       APP_NAME: Sample Organizer
       ZIP_NAME: Sample_Organizer_macOS.zip
-      RELEASE_TAG: ${{ github.event.release.tag_name || 'v1.0' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4

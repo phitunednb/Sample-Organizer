@@ -1154,18 +1154,13 @@ _MARKEN_PHRASEN = (
 
 def _text_woerter(text: str) -> Set[str]:
     """Zerlegt einen Text in normalisierte Suchwoerter."""
+    # Vor dem Umlaut-Ersetzen kleinschreiben: sonst wuerde aus "BÄSSE"
+    # "basse" statt "baesse", weil _text_normalisieren erst ersetzt und
+    # danach erst klein schreibt.
     text = text.lower()
     for marke in _MARKEN_PHRASEN:
         text = re.sub(marke, " ", text, flags=re.IGNORECASE)
-    text = (
-        text.replace("\u00e4", "ae").replace("\u00f6", "oe").replace("\u00fc", "ue")
-        .replace("\u00df", "ss").replace("\u00e9", "e").replace("\u00e8", "e")
-        .replace("\u00e1", "a").replace("\u00e0", "a").replace("\u00f3", "o")
-    )
-    text = unicodedata.normalize("NFKD", text)
-    text = "".join(zeichen for zeichen in text if not unicodedata.combining(zeichen))
-    text = re.sub(r"[^a-z0-9]+", " ", text)
-    return {wort for wort in text.split() if wort}
+    return {wort for wort in _text_normalisieren(text).split() if wort}
 
 
 def _woerter(pfad: Path) -> Set[str]:
@@ -2947,6 +2942,64 @@ def freier_name(ordner: Path, name: str, belegt: Set[str]) -> str:
             return kandidat
         kandidat = "%s_%02d%s" % (stamm, nummer, endung)
         nummer += 1
+
+
+def sortiere_dateien(
+    eintraege: Sequence[SortierEintrag],
+    ziel: Path,
+    verschieben: bool = False,
+    melden: Optional[Callable[[dict], None]] = None,
+) -> Tuple[int, int, List[str]]:
+    """Kopiert oder verschiebt alle Eintraege nach ``ziel``.
+
+    Laeuft ohne Fenster, damit sich der Sortierlauf testen laesst. Liefert
+    ``(erledigt, bereits, fehler)``: sortierte Dateien, uebersprungene
+    Duplikate und gesammelte Fehlermeldungen.
+    """
+    fehlerliste: List[str] = []
+    belegt: Dict[str, Set[str]] = {}
+    erledigt = 0
+    bereits = 0
+    gesamt = len(eintraege)
+
+    for nummer, eintrag in enumerate(eintraege, 1):
+        if eintrag.nicht_sortieren:
+            continue
+        try:
+            zielordner = ziel / ziel_ordner(eintrag)
+            zielordner.mkdir(parents=True, exist_ok=True)
+            schluessel = str(zielordner).lower()
+            namen = belegt.setdefault(schluessel, set())
+            name = zielname(eintrag.quelle)
+            if not verschieben:
+                vorhanden = zielordner / name
+                # Nur identische Inhalte ueberspringen: gleicher Name
+                # und gleiche Groesse allein koennen verschiedene
+                # Dateien sein und wuerden sonst still verloren gehen.
+                if dateien_identisch(eintrag.quelle, vorhanden):
+                    bereits += 1
+                    continue
+            name = freier_name(zielordner, name, namen)
+            zielpfad = zielordner / name
+
+            if verschieben:
+                shutil.move(str(eintrag.quelle), str(zielpfad))
+            else:
+                shutil.copy2(str(eintrag.quelle), str(zielpfad))
+            erledigt += 1
+        except Exception as ausnahme:
+            fehlerliste.append("%s: %s" % (eintrag.quelle.name, ausnahme))
+
+        if melden is not None and (nummer % 5 == 0 or nummer == gesamt):
+            melden(
+                {
+                    "art": "status",
+                    "text": t("sortiere", n=nummer, gesamt=gesamt),
+                }
+            )
+            melden({"art": "fortschritt", "wert": nummer / float(gesamt)})
+
+    return erledigt, bereits, fehlerliste
 
 
 def analysiere_alle(
@@ -6432,9 +6485,6 @@ class SampleOrganizer(ctk.CTk):
                 self._signatur = self._signatur_aktuell()
                 self._melden({"art": "tabelle", "eintraege": list(eintraege)})
 
-            belegt: Dict[str, Set[str]] = {}
-            erledigt = 0
-            bereits = 0
             gesamt = len(eintraege)
             rest = [eintrag for eintrag in eintraege if eintrag.nicht_sortieren]
 
@@ -6450,44 +6500,10 @@ class SampleOrganizer(ctk.CTk):
                 )
                 return
 
-            for nummer, eintrag in enumerate(eintraege, 1):
-                if eintrag.nicht_sortieren:
-                    continue
-                try:
-                    zielordner = self._ziel / ziel_ordner(eintrag)
-                    zielordner.mkdir(parents=True, exist_ok=True)
-                    schluessel = str(zielordner).lower()
-                    namen = belegt.setdefault(schluessel, set())
-                    name = zielname(eintrag.quelle)
-                    if not verschieben:
-                        vorhanden = zielordner / name
-                        # Nur identische Inhalte ueberspringen: gleicher Name
-                        # und gleiche Groesse allein koennen verschiedene
-                        # Dateien sein und wuerden sonst still verloren gehen.
-                        if dateien_identisch(eintrag.quelle, vorhanden):
-                            bereits += 1
-                            continue
-                    name = freier_name(zielordner, name, namen)
-                    zielpfad = zielordner / name
-
-                    if verschieben:
-                        shutil.move(str(eintrag.quelle), str(zielpfad))
-                    else:
-                        shutil.copy2(str(eintrag.quelle), str(zielpfad))
-                    erledigt += 1
-                except Exception as ausnahme:
-                    fehler.append("%s: %s" % (eintrag.quelle.name, ausnahme))
-
-                if nummer % 5 == 0 or nummer == gesamt:
-                    self._melden(
-                        {
-                            "art": "status",
-                            "text": t("sortiere", n=nummer, gesamt=gesamt),
-                        }
-                    )
-                    self._melden(
-                        {"art": "fortschritt", "wert": nummer / float(gesamt)}
-                    )
+            erledigt, bereits, neue_fehler = sortiere_dateien(
+                eintraege, self._ziel, verschieben, self._melden
+            )
+            fehler.extend(neue_fehler)
 
             wort = t("verschoben") if verschieben else t("kopiert")
             teile: List[str] = []
@@ -6504,7 +6520,11 @@ class SampleOrganizer(ctk.CTk):
             self._melden(
                 {
                     "art": "fertig",
-                    "titel": t("fertig", n=erledigt, wort=wort),
+                    "titel": t(
+                        "fertig_eins" if erledigt == 1 else "fertig",
+                        n=erledigt,
+                        wort=wort,
+                    ),
                     "detail": detail,
                     "fehler": fehler,
                     "rest": list(rest),

@@ -12,7 +12,6 @@ app_icon.iconset/
 __pycache__/
 *.py[cod]
 build/
-dist/
 *.spec
 
 # Lokale Einstellungen und Sitzungsdaten
@@ -20,6 +19,14 @@ config.json
 .venv/
 .freebuff/
 .cloud-attachments/
+
+# Erklaervideos bleiben lokal (nicht ins Repository)
+*.mp4
+*.srt
+video_images/
+
+# Arbeitskopie fuer die Abschlusspruefung (Sicherung, keine Quelle)
+Sample Organizer_01x/
 
 # Temporäre Dateien
 _tmp*

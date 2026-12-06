@@ -84,7 +84,7 @@ if not exist ".venv\Scripts\python.exe" (
 set "VPY=%CD%\.venv\Scripts\python.exe"
 
 echo [2/3] Pruefe die benoetigten Pakete ...
-"%VPY%" -c "import customtkinter, numpy, soundfile, sounddevice, PIL, mido" >nul 2>nul
+"%VPY%" -c "import customtkinter, numpy, soundfile, sounddevice, PIL, mido, reportlab, arabic_reshaper, bidi" >nul 2>nul
 if errorlevel 1 (
     echo       Erster Start: Pakete werden installiert, das dauert ein paar Minuten ...
     "%VPY%" -m pip install --upgrade pip --quiet
