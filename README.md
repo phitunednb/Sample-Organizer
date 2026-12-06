@@ -48,13 +48,11 @@ Sample Organizer is a portable Windows app for musicians, producers and sound de
 
 ### macOS
 
-1. Open the [latest release](https://github.com/Phitunednb/Sample-Organizer/releases/latest) and download **`Sample_Organizer_macOS.zip`** – built automatically by GitHub Actions on macOS.
-2. Unzip it and move **`Sample Organizer.app`** to your Applications folder, or start it directly from the unzipped folder.
-3. On the first start Apple Gatekeeper may block the app: right-click **`Sample Organizer.app`** → **Open** → **Open** again to confirm. After that it starts normally.
+Not published yet – this release is Windows only. The macOS app is built by GitHub Actions on every push to the workflow and stays downloadable there as a run artifact; it is not attached to the release.
 
-> **Apple Silicon (arm64):** the release ZIP is built on an Apple Silicon runner. On Intel Macs – or if macOS refuses to start the app – build it locally with `./Build_MacOS.command`.
+> **Untested on a real Mac:** the macOS build has not been started on real hardware yet.
 
-Build it yourself on a Mac:
+Build it yourself on a Mac (Apple Silicon, arm64):
 
 ```bash
 chmod +x Build_MacOS.command
@@ -117,13 +115,11 @@ MIT License – free to use, modify and share. See [LICENSE](LICENSE).
 
 ### macOS
 
-1. Öffne das [neueste Release](https://github.com/Phitunednb/Sample-Organizer/releases/latest) und lade **`Sample_Organizer_macOS.zip`** herunter – automatisch von GitHub Actions auf macOS gebaut.
-2. Entpacke die ZIP und verschiebe **`Sample Organizer.app`** in den Ordner „Programme“, oder starte sie direkt aus dem entpackten Ordner.
-3. Beim ersten Start blockiert Apple Gatekeeper die App eventuell: Rechtsklick auf **`Sample Organizer.app`** → **Öffnen** → noch einmal **Öffnen**. Danach startet sie normal.
+Noch nicht veröffentlicht – dieses Release ist nur für Windows. Die macOS-App baut GitHub Actions bei jedem Push auf den Workflow und bleibt dort als Lauf-Artefakt herunterladbar; an das Release wird sie nicht gehängt.
 
-> **Apple Silicon (arm64):** Die Release-ZIP entsteht auf einem Apple-Silicon-Runner. Auf Intel-Macs – oder falls macOS die App nicht startet – baue sie lokal mit `./Build_MacOS.command`.
+> **Auf einem echten Mac ungetestet:** die macOS-Version wurde noch nicht auf echter Hardware gestartet.
 
-Selbst bauen auf einem Mac:
+Selbst bauen auf einem Mac (Apple Silicon, arm64):
 
 ```bash
 chmod +x Build_MacOS.command
