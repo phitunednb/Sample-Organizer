@@ -3276,6 +3276,29 @@ class MiniPlayer:
             self._gelesen += len(daten)
 
 
+def _pdf_schriften_ordner() -> Path:
+    """Systemordner mit PDF-tauglichen Schriftdateien je Betriebssystem."""
+    if sys.platform == "win32":
+        return Path(r"C:\Windows\Fonts")
+    if sys.platform == "darwin":
+        for ordner in (
+            Path("/System/Library/Fonts/Supplemental"),
+            Path("/Library/Fonts"),
+            Path("/System/Library/Fonts"),
+        ):
+            if ordner.is_dir():
+                return ordner
+        return Path("/System/Library/Fonts")
+    for ordner in (
+        Path("/usr/share/fonts/truetype/liberation"),
+        Path("/usr/share/fonts/truetype/dejavu"),
+        Path("/usr/share/fonts"),
+    ):
+        if ordner.is_dir():
+            return ordner
+    return Path("/usr/share/fonts")
+
+
 def vorschau_pdf_schreiben(
     ziel: Path, eintraege: Sequence[SortierEintrag]
 ) -> None:
@@ -3298,7 +3321,7 @@ def vorschau_pdf_schreiben(
     )
 
     schrift, schrift_fett = "Helvetica", "Helvetica-Bold"
-    schriften = Path(r"C:\Windows\Fonts")
+    schriften = _pdf_schriften_ordner()
 
     def registriere(
         name: str, datei: Path, subfont: Optional[int] = None
@@ -3317,35 +3340,124 @@ def vorschau_pdf_schreiben(
         except Exception:
             return False
 
-    arial = schriften / "arial.ttf"
-    arial_fett = schriften / "arialbd.ttf"
-    if registriere("SampleArial", arial) and registriere(
-        "SampleArial-Bold", arial_fett
+    def registriere_aus(
+        name: str, kandidaten: Sequence[Tuple[Path, Optional[int]]]
+    ) -> bool:
+        """Nimmt die erste Schriftdatei, die sich registrieren laesst."""
+        for datei, subfont in kandidaten:
+            if registriere(name, datei, subfont):
+                return True
+        return False
+
+    # Windows: Arial in C:\Windows\Fonts. macOS: Arial in Supplemental.
+    # Linux: Liberation oder DejaVu. Fehlt alles, bleibt Helvetica.
+    if registriere_aus(
+        "SampleArial",
+        [
+            (schriften / "arial.ttf", None),
+            (Path("/System/Library/Fonts/Supplemental/Arial.ttf"), None),
+            (Path("/Library/Fonts/Arial.ttf"), None),
+            (
+                Path(
+                    "/usr/share/fonts/truetype/liberation/"
+                    "LiberationSans-Regular.ttf"
+                ),
+                None,
+            ),
+            (Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"), None),
+        ],
+    ) and registriere_aus(
+        "SampleArial-Bold",
+        [
+            (schriften / "arialbd.ttf", None),
+            (Path("/System/Library/Fonts/Supplemental/Arial Bold.ttf"), None),
+            (Path("/Library/Fonts/Arial Bold.ttf"), None),
+            (
+                Path(
+                    "/usr/share/fonts/truetype/liberation/"
+                    "LiberationSans-Bold.ttf"
+                ),
+                None,
+            ),
+            (Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"), None),
+        ],
     ):
         schrift = "SampleArial"
         schrift_fett = "SampleArial-Bold"
 
+    # macOS: Arial Unicode deckt Chinesisch, Japanisch und Devanagari ab,
+    # Koreanisch kommt aus Apple SD Gothic Neo. Fehlt alles, bleibt die
+    # lateinische Grundschrift - das PDF bleibt in jedem Fall lesbar.
     schrift_cjk = (
         "SampleChinese"
-        if registriere("SampleChinese", schriften / "msyh.ttc", 0)
+        if registriere_aus(
+            "SampleChinese",
+            [
+                (schriften / "msyh.ttc", 0),
+                (
+                    Path("/System/Library/Fonts/Supplemental/Arial Unicode.ttf"),
+                    None,
+                ),
+                (Path("/Library/Fonts/Arial Unicode.ttf"), None),
+                (
+                    Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"),
+                    0,
+                ),
+            ],
+        )
         else schrift
     )
     schrift_japanisch = (
         "SampleJapanese"
-        if registriere(
-            "SampleJapanese", schriften / "NotoSansJP-Regular.ttf"
+        if registriere_aus(
+            "SampleJapanese",
+            [
+                (schriften / "NotoSansJP-Regular.ttf", None),
+                (schriften / "YuGothM.ttc", 0),
+                (
+                    Path("/System/Library/Fonts/Supplemental/Arial Unicode.ttf"),
+                    None,
+                ),
+                (Path("/Library/Fonts/Arial Unicode.ttf"), None),
+            ],
         )
-        or registriere("SampleJapanese", schriften / "YuGothM.ttc", 0)
         else schrift
     )
     schrift_koreanisch = (
         "SampleKorean"
-        if registriere("SampleKorean", schriften / "malgun.ttf")
+        if registriere_aus(
+            "SampleKorean",
+            [
+                (schriften / "malgun.ttf", None),
+                (Path("/System/Library/Fonts/AppleSDGothicNeo.ttc"), 0),
+                (
+                    Path("/System/Library/Fonts/Supplemental/Arial Unicode.ttf"),
+                    None,
+                ),
+            ],
+        )
         else schrift
     )
     schrift_devanagari = (
         "SampleDevanagari"
-        if registriere("SampleDevanagari", schriften / "Nirmala.ttc", 0)
+        if registriere_aus(
+            "SampleDevanagari",
+            [
+                (schriften / "Nirmala.ttc", 0),
+                (
+                    Path("/System/Library/Fonts/Supplemental/Arial Unicode.ttf"),
+                    None,
+                ),
+                (Path("/Library/Fonts/Arial Unicode.ttf"), None),
+                (
+                    Path(
+                        "/usr/share/fonts/truetype/noto/"
+                        "NotoSansDevanagari-Regular.ttf"
+                    ),
+                    None,
+                ),
+            ],
+        )
         else schrift
     )
 
@@ -4181,12 +4293,17 @@ class HilfeFenster(ctk.CTkToplevel):
                 return
             widget = getattr(widget, "master", None)
         try:
-            delta = int(getattr(ereignis, "delta", 0))
+            delta = float(getattr(ereignis, "delta", 0) or 0)
         except Exception:
             return
-        if delta == 0:
+        if not delta:
             return
-        schritte = max(1, abs(delta) // 6)
+        # Windows liefert 120 pro Raste, macOS nur 1 bis 3 - und beim
+        # Trackpad auch Bruchteile, die int() sonst zu 0 machen wuerden.
+        betrag = abs(delta)
+        if betrag < 1.0:
+            betrag = 1.0
+        schritte = max(1, int(round(betrag / 6.0)))
         try:
             self._inhalt._parent_canvas.yview_scroll(
                 -schritte if delta > 0 else schritte, "units"

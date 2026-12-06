@@ -48,6 +48,21 @@ Sample Organizer is a portable Windows app for musicians, producers and sound de
 
 The ZIP must keep `Sample Organizer.exe` and the `_internal` folder together. Do not move the EXE out of its folder.
 
+### macOS
+
+1. Open the [latest release](https://github.com/Phitunednb/Sample-Organizer/releases/latest) and download **`Sample_Organizer_macOS.zip`** – built automatically by GitHub Actions on macOS.
+2. Unzip it and move **`Sample Organizer.app`** to your Applications folder, or start it directly from the unzipped folder.
+3. On the first start Apple Gatekeeper may block the app: right-click **`Sample Organizer.app`** → **Open** → **Open** again to confirm. After that it starts normally.
+
+> **Apple Silicon (arm64):** the release ZIP is built on an Apple Silicon runner. On Intel Macs – or if macOS refuses to start the app – build it locally with `./Build_MacOS.command`.
+
+Build it yourself on a Mac:
+
+```bash
+chmod +x Build_MacOS.command
+./Build_MacOS.command
+```
+
 ## Documentation
 
 The illustrated manual is built into the app: click **? Help** in the top-right corner. It explains the preview table, the player, target folders and the “Sort remaining” workflow.
@@ -103,6 +118,21 @@ MIT License – free to use, modify and share. See [LICENSE](LICENSE).
 > **Windows SmartScreen:** Beim ersten Start einer selbst erstellten `.exe` kann „Windows hat den PC geschützt“ erscheinen. Das ist bei unbekannten Programmen normal – über **Weitere Informationen** → **Trotzdem ausführen** startest du die App. Die Analyse läuft komplett offline.
 
 Die ZIP muss `Sample Organizer.exe` und den Ordner `_internal` zusammenhalten. Die EXE nicht aus ihrem Ordner herausziehen.
+
+### macOS
+
+1. Öffne das [neueste Release](https://github.com/Phitunednb/Sample-Organizer/releases/latest) und lade **`Sample_Organizer_macOS.zip`** herunter – automatisch von GitHub Actions auf macOS gebaut.
+2. Entpacke die ZIP und verschiebe **`Sample Organizer.app`** in den Ordner „Programme“, oder starte sie direkt aus dem entpackten Ordner.
+3. Beim ersten Start blockiert Apple Gatekeeper die App eventuell: Rechtsklick auf **`Sample Organizer.app`** → **Öffnen** → noch einmal **Öffnen**. Danach startet sie normal.
+
+> **Apple Silicon (arm64):** Die Release-ZIP entsteht auf einem Apple-Silicon-Runner. Auf Intel-Macs – oder falls macOS die App nicht startet – baue sie lokal mit `./Build_MacOS.command`.
+
+Selbst bauen auf einem Mac:
+
+```bash
+chmod +x Build_MacOS.command
+./Build_MacOS.command
+```
 
 ### Dokumentation
 

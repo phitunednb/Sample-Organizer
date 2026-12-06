@@ -1,6 +1,10 @@
 # Build-Ausgabe (wird als Release-ZIP veröffentlicht)
 Sample Organizer/
+Sample Organizer.app/
 Sample_Organizer_Windows.zip
+Sample_Organizer_macOS.zip
+app_icon.icns
+app_icon.iconset/
 
 # Python-Caches und Build-Artefakte
 __pycache__/

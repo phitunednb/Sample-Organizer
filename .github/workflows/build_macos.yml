@@ -1,0 +1,120 @@
+name: Build macOS app
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/build_macos.yml"
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+concurrency:
+  # Zwei Laeufe hintereinander statt gleichzeitig: beide laden dasselbe
+  # Asset hoch, ein paralleler Lauf wuerde das Release-Asset ueberschreiben.
+  group: build-macos
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Sample Organizer.app
+    runs-on: macos-latest
+    env:
+      APP_NAME: Sample Organizer
+      ZIP_NAME: Sample_Organizer_macOS.zip
+      RELEASE_TAG: ${{ github.event.release.tag_name || 'v1.0' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install packages
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Create app_icon.icns from LOGO.png
+        run: |
+          rm -rf app_icon.iconset "$APP_NAME".icns
+          mkdir -p app_icon.iconset
+          python - <<'PY'
+          from pathlib import Path
+
+          from PIL import Image
+
+          ziel = Path("app_icon.iconset")
+          quelle = Image.open("LOGO.png").convert("RGBA")
+          kante = max(quelle.size)
+          flaeche = Image.new("RGBA", (kante, kante), (0, 0, 0, 0))
+          flaeche.paste(
+              quelle,
+              ((kante - quelle.width) // 2, (kante - quelle.height) // 2),
+              quelle,
+          )
+          for groesse in (16, 32, 128, 256, 512):
+              flaeche.resize((groesse, groesse), Image.Resampling.LANCZOS).save(
+                  ziel / ("icon_%dx%d.png" % (groesse, groesse))
+              )
+              flaeche.resize(
+                  (groesse * 2, groesse * 2), Image.Resampling.LANCZOS
+              ).save(ziel / ("icon_%dx%d@2x.png" % (groesse, groesse)))
+          PY
+          iconutil -c icns app_icon.iconset -o app_icon.icns
+          rm -rf app_icon.iconset
+          ls -l app_icon.icns
+
+      - name: Build Sample Organizer.app
+        run: |
+          python -m PyInstaller \
+            --noconfirm \
+            --clean \
+            --windowed \
+            --onedir \
+            --distpath . \
+            --name "$APP_NAME" \
+            --icon=app_icon.icns \
+            --osx-bundle-identifier com.phitune.sampleorganizer \
+            --add-data "languages.json:." \
+            --add-data "LOGO.png:." \
+            --add-data "Logo SAMPLE ORGANIZER.png:." \
+            --add-data "help_images:help_images" \
+            --collect-all customtkinter \
+            --collect-all sounddevice \
+            --collect-all soundfile \
+            --collect-all mido \
+            --collect-all reportlab \
+            --collect-all arabic_reshaper \
+            --collect-all bidi \
+            sample_organizer.py
+          test -d "$APP_NAME.app"
+          rm -rf build "$APP_NAME.spec"
+
+      - name: Set version and copyright
+        run: |
+          PLIST="$APP_NAME.app/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 1.0.0" "$PLIST" || true
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion 1" "$PLIST" || true
+          /usr/libexec/PlistBuddy -c "Set :NSHumanReadableCopyright PHITUNE, MIT license" "$PLIST" || true
+
+      - name: Package as ZIP
+        run: |
+          rm -f "$ZIP_NAME"
+          ditto -c -k --sequesterRsrc --keepParent "$APP_NAME.app" "$ZIP_NAME"
+          ls -lh "$ZIP_NAME"
+          unzip -l "$ZIP_NAME" | head -20
+
+      - name: Upload to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$RELEASE_TAG" >/dev/null
+          gh release upload "$RELEASE_TAG" "$ZIP_NAME" --clobber
+          gh release view "$RELEASE_TAG" --json tagName,assets
