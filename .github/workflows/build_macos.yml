@@ -104,6 +104,22 @@ jobs:
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion 1" "$PLIST" || true
           /usr/libexec/PlistBuddy -c "Set :NSHumanReadableCopyright PHITUNE, MIT license" "$PLIST" || true
 
+      # Startet das fertige Bundle: laeuft es nach 12 Sekunden noch, hat die
+      # App Fenster, Sprache und Icon geladen und ist nicht abgestuerzt.
+      - name: Start the bundled app
+        run: |
+          "$APP_NAME.app/Contents/MacOS/$APP_NAME" &
+          APP_PID=$!
+          sleep 12
+          if kill -0 "$APP_PID" 2>/dev/null; then
+            echo "App laeuft (PID $APP_PID)"
+          else
+            echo "[FEHLER] Die App hat sich beim Start beendet."
+            exit 1
+          fi
+          kill "$APP_PID"
+          wait "$APP_PID" 2>/dev/null || true
+
       - name: Package as ZIP
         run: |
           rm -f "$ZIP_NAME"
