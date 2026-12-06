@@ -128,8 +128,11 @@ jobs:
           else
             tag="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)"
           fi
+          release_id="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" \
+            --json databaseId --jq .databaseId)"
           echo "$tag" > release-tag.txt
-          echo "Release: $tag"
+          echo "$release_id" > release-id.txt
+          echo "Release: $tag (ID $release_id)"
 
           cp "Einzeln/$EXE_NAME.exe" "release/$NEW_ASSET_NAME"
           gh release upload "$tag" "release/$NEW_ASSET_NAME" \
@@ -137,19 +140,29 @@ jobs:
             --clobber
           echo "Neue EXE hochgeladen."
 
+          # Asset-IDs nur ueber die REST-API: "gh release view --json assets"
+          # liefert GraphQL-Knoten-IDs ("RA_kwDO..."), mit denen DELETE und
+          # PATCH mit 404 antworten.
           asset_id() {
-            gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets \
-              --jq ".assets[] | select(.name == \"$1\") | .id"
+            gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" \
+              --jq ".[] | select(.name == \"$1\") | .id"
+          }
+
+          numeric_id() {
+            case "$1" in
+              "" | *[!0-9]*)
+                echo "[FEHLER] Keine brauchbare Asset-ID fuer $2: '$1'"
+                return 1
+                ;;
+            esac
           }
 
           new_id="$(asset_id "$NEW_ASSET_NAME")"
-          if [ -z "$new_id" ]; then
-            echo "[FEHLER] Das neue Asset ist im Release nicht zu finden."
-            exit 1
-          fi
+          numeric_id "$new_id" "$NEW_ASSET_NAME"
 
           old_id="$(asset_id "$ASSET_NAME")"
           if [ -n "$old_id" ]; then
+            numeric_id "$old_id" "$ASSET_NAME"
             gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$old_id"
             echo "Alte EXE entfernt."
           fi
@@ -164,11 +177,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag="$(cat release-tag.txt)"
-          im_release="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets \
-            --jq ".assets[] | select(.name == \"$ASSET_NAME\") | .size")"
-          rest="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets \
-            --jq "[.assets[] | select(.name == \"$NEW_ASSET_NAME\")] | length")"
+          release_id="$(cat release-id.txt)"
+          im_release="$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" \
+            --jq ".[] | select(.name == \"$ASSET_NAME\") | .size")"
+          rest="$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" \
+            --jq "[.[] | select(.name == \"$NEW_ASSET_NAME\")] | length")"
 
           echo "lokal:       $(stat -c%s "release/$ASSET_NAME") Bytes"
           echo "im Release:  $im_release Bytes"
