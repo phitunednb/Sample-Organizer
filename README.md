@@ -48,6 +48,8 @@ Sample Organizer is a portable Windows app for musicians, producers and sound de
 
 The ZIP must keep `Sample Organizer.exe` and the `_internal` folder together. Do not move the EXE out of its folder.
 
+> **Why the EXE alone does not start:** the download is a folder build – the EXE loads `python*.dll` from its `_internal` folder, so a copied EXE alone stops with “Failed to load Python DLL”. Copy the whole `Sample Organizer` folder instead, or build the single-file version with `Build_Exe_Einzeln.bat`: it creates one `Sample Organizer.exe` for any folder, including the Desktop (the first start takes a few seconds longer).
+
 ### macOS
 
 1. Open the [latest release](https://github.com/Phitunednb/Sample-Organizer/releases/latest) and download **`Sample_Organizer_macOS.zip`** – built automatically by GitHub Actions on macOS.
@@ -118,6 +120,8 @@ MIT License – free to use, modify and share. See [LICENSE](LICENSE).
 > **Windows SmartScreen:** Beim ersten Start einer selbst erstellten `.exe` kann „Windows hat den PC geschützt“ erscheinen. Das ist bei unbekannten Programmen normal – über **Weitere Informationen** → **Trotzdem ausführen** startest du die App. Die Analyse läuft komplett offline.
 
 Die ZIP muss `Sample Organizer.exe` und den Ordner `_internal` zusammenhalten. Die EXE nicht aus ihrem Ordner herausziehen.
+
+> **Warum die EXE allein nicht startet:** der Download ist ein Ordner-Build – die EXE lädt `python*.dll` aus ihrem Ordner `_internal`. Eine einzeln kopierte EXE bricht deshalb mit „Failed to load Python DLL“ ab. Kopiere den ganzen Ordner `Sample Organizer` – oder baue die Einzeldatei mit `Build_Exe_Einzeln.bat`: dabei entsteht genau eine `Sample Organizer.exe` für jeden Ordner, auch für den Desktop (der erste Start dauert ein paar Sekunden länger).
 
 ### macOS
 
