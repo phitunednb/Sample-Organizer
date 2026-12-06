@@ -1,0 +1,190 @@
+name: Build Windows app
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+  release:
+    types:
+      - published
+
+# Der Lauf ersetzt das Release-Asset: dafuer braucht der Token Schreibrechte.
+permissions:
+  contents: write
+
+concurrency:
+  # Zwei Laeufe hintereinander statt gleichzeitig: alle ersetzen dasselbe
+  # Release-Asset, parallele Laeufe wuerden sich die Datei wegloeschen.
+  group: build-windows
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Sample_Organizer.exe
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      EXE_NAME: Sample Organizer
+      ASSET_NAME: Sample_Organizer.exe
+      NEW_ASSET_NAME: Sample_Organizer_neu.exe
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install packages
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Create app_icon.ico from LOGO.png
+        shell: bash
+        run: |
+          python - <<'PY'
+          from PIL import Image
+
+          quelle = Image.open("LOGO.png").convert("RGBA")
+          kante = max(quelle.size)
+          flaeche = Image.new("RGBA", (kante, kante), (0, 0, 0, 0))
+          flaeche.paste(
+              quelle,
+              ((kante - quelle.width) // 2, (kante - quelle.height) // 2),
+              quelle,
+          )
+          ziel = flaeche.resize((256, 256), Image.Resampling.LANCZOS)
+          ziel.save(
+              "app_icon.ico",
+              format="ICO",
+              sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)],
+          )
+          PY
+          ls -l app_icon.ico
+
+      # Gleiche Schalter wie Build_Exe_Einzeln.bat, damit die EXE aus der CI
+      # genauso aufgebaut ist wie eine lokal gebaute: eine einzige Datei,
+      # ohne Konsolenfenster, mit Icon und Versionsangaben.
+      - name: Build the single-file EXE
+        shell: bash
+        run: |
+          python -m PyInstaller \
+            --noconfirm \
+            --clean \
+            --noconsole \
+            --windowed \
+            --onefile \
+            --distpath Einzeln \
+            --name "$EXE_NAME" \
+            --version-file=version_info.txt \
+            --icon=app_icon.ico \
+            --add-data "languages.json;." \
+            --add-data "LOGO.png;." \
+            --add-data "Logo SAMPLE ORGANIZER.png;." \
+            --add-data "help_images;help_images" \
+            --add-data "app_icon.ico;." \
+            --collect-all sounddevice \
+            --collect-all soundfile \
+            --collect-all mido \
+            --collect-all reportlab \
+            --collect-all arabic_reshaper \
+            --collect-all bidi \
+            --hidden-import mido.backends.rtmidi \
+            sample_organizer.py
+          test -f "Einzeln/$EXE_NAME.exe"
+          ls -l "Einzeln/$EXE_NAME.exe"
+
+      - name: Prepare the release asset
+        shell: bash
+        run: |
+          mkdir -p release
+          cp "Einzeln/$EXE_NAME.exe" "release/$ASSET_NAME"
+          sha256sum "release/$ASSET_NAME" | tee release-sha256.txt
+
+      # Ohne eigene Tag-Angabe zielt der Lauf auf das neueste Release, also
+      # auf das, worauf "releases/latest" im README verweist. Wird ein neues
+      # Release veroeffentlicht, baut der release-Trigger dessen Tag.
+      #
+      # Getauscht wird in zwei Schritten: erst laedt die neue EXE unter
+      # "_neu" hoch, dann wird das alte Asset geloescht und das neue
+      # umbenannt. Schlaegt der Upload fehl, bleibt der bisherige Download
+      # also erreichbar - anders als bei "gh release upload --clobber", das
+      # das alte Asset vor dem Upload loescht.
+      - name: Attach the EXE to the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          if [ -n "${RELEASE_TAG:-}" ]; then
+            tag="$RELEASE_TAG"
+          else
+            tag="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)"
+          fi
+          echo "$tag" > release-tag.txt
+          echo "Release: $tag"
+
+          cp "Einzeln/$EXE_NAME.exe" "release/$NEW_ASSET_NAME"
+          gh release upload "$tag" "release/$NEW_ASSET_NAME" \
+            --repo "$GITHUB_REPOSITORY" \
+            --clobber
+          echo "Neue EXE hochgeladen."
+
+          asset_id() {
+            gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets \
+              --jq ".assets[] | select(.name == \"$1\") | .id"
+          }
+
+          new_id="$(asset_id "$NEW_ASSET_NAME")"
+          if [ -z "$new_id" ]; then
+            echo "[FEHLER] Das neue Asset ist im Release nicht zu finden."
+            exit 1
+          fi
+
+          old_id="$(asset_id "$ASSET_NAME")"
+          if [ -n "$old_id" ]; then
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$old_id"
+            echo "Alte EXE entfernt."
+          fi
+
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/assets/$new_id" \
+            -f name="$ASSET_NAME"
+          echo "Neue EXE heisst jetzt $ASSET_NAME."
+
+      - name: Check the uploaded asset
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="$(cat release-tag.txt)"
+          im_release="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets \
+            --jq ".assets[] | select(.name == \"$ASSET_NAME\") | .size")"
+          rest="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets \
+            --jq "[.assets[] | select(.name == \"$NEW_ASSET_NAME\")] | length")"
+
+          echo "lokal:       $(stat -c%s "release/$ASSET_NAME") Bytes"
+          echo "im Release:  $im_release Bytes"
+          echo "Temp-Assets: $rest"
+          test -n "$im_release"
+          test "$im_release" = "$(stat -c%s "release/$ASSET_NAME")"
+          test "$rest" = "0"
+
+      - name: Write run summary
+        shell: bash
+        run: |
+          {
+            echo "### Windows-EXE"
+            echo ""
+            echo "- Release: \`$(cat release-tag.txt)\`"
+            echo "- Commit: \`$GITHUB_SHA\`"
+            echo "- Groesse: $(stat -c%s "release/$ASSET_NAME") Bytes"
+            echo "- SHA256: \`$(cut -d' ' -f1 release-sha256.txt)\`"
+          } >> "$GITHUB_STEP_SUMMARY"
