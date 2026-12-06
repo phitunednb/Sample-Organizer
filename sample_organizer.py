@@ -6492,7 +6492,7 @@ class SampleOrganizer(ctk.CTk):
                 self._melden(
                     {
                         "art": "fertig",
-                                                    "titel": t("nichts_zu_sortieren"),
+                        "titel": t("nichts_zu_sortieren"),
                         "detail": "",
                         "fehler": fehler,
                         "dialog": False,
