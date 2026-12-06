@@ -107,6 +107,33 @@ jobs:
           test -f "Einzeln/$EXE_NAME.exe"
           ls -l "Einzeln/$EXE_NAME.exe"
 
+      # Der Smoke-Test prueft die Python-Logik, aber nicht das gepackte
+      # Programm: ein fehlendes Paket in der EXE faellt erst beim Start auf.
+      # Ohne diesen Test wuerde der Lauf eine EXE veroeffentlichen, die er
+      # nie gestartet hat.
+      - name: Start the built EXE
+        shell: powershell
+        run: |
+          $ErrorActionPreference = "Stop"
+          $exe = Join-Path $PWD "Einzeln\Sample Organizer.exe"
+          $null = Start-Process -FilePath $exe -PassThru
+          $title = ""
+          for ($i = 0; $i -lt 25; $i++) {
+            Start-Sleep -Seconds 1
+            foreach ($x in @(Get-Process -Name "Sample Organizer" -ErrorAction SilentlyContinue)) {
+              if ($x.MainWindowTitle) { $title = $x.MainWindowTitle }
+            }
+            if ($title) { break }
+          }
+          $running = @(Get-Process -Name "Sample Organizer" -ErrorAction SilentlyContinue)
+          Write-Output ("instances: " + $running.Count + " | title: [" + $title + "]")
+          $running | Stop-Process -Force
+          if ($title -notlike "*Sample Organizer*") {
+            Write-Output "[FEHLER] Die EXE zeigt kein Fenster."
+            exit 1
+          }
+          Write-Output "EXE starts"
+
       # Ohne eigene Tag-Angabe zielt der Lauf auf das neueste Release, also
       # auf das, worauf "releases/latest" im README verweist. Wird ein neues
       # Release veroeffentlicht, baut der release-Trigger dessen Tag.
