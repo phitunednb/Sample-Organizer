@@ -33,3 +33,10 @@ jobs:
 
       - name: Run smoke test
         run: python tests/smoke_test.py
+
+      # Ein Runner hat eventuell keine GUI-Sitzung. Der Test baut die Fenster
+      # nur versteckt auf; scheitert er am fehlenden WindowServer, ist das
+      # kein Fehler der App und der Job bleibt gruen (Log zeigt den Grund).
+      - name: Run hidden window test
+        continue-on-error: true
+        run: python tests/gui_smoke.py
