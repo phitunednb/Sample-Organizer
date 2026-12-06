@@ -40,15 +40,11 @@ Sample Organizer is a portable Windows app for musicians, producers and sound de
 
 ## Download
 
-1. Open the [latest release](https://github.com/Phitunednb/Sample-Organizer/releases/latest).
-2. Download **`Sample_Organizer_Windows.zip`** – no account is required.
-3. Extract the ZIP and start **`Sample Organizer.exe`** from the extracted `Sample Organizer` folder.
+1. Open the [latest release](https://github.com/Phitunednb/Sample-Organizer/releases/latest) and download **`Sample_Organizer.exe`** – no account is required.
+2. Start it from any folder, including the Desktop; everything is inside this single file.
+3. On the first start Windows may show “Windows protected your PC”: click **More info** → **Run anyway**. The first start also takes a few seconds longer, because the file unpacks itself into a temporary folder.
 
-> **Windows SmartScreen:** On the first start of a self-built `.exe`, Windows may show “Windows protected your PC”. This is normal for unknown programs – click **More info** → **Run anyway**. The analysis runs fully offline.
-
-The ZIP must keep `Sample Organizer.exe` and the `_internal` folder together. Do not move the EXE out of its folder.
-
-> **Why the EXE alone does not start:** the download is a folder build – the EXE loads `python*.dll` from its `_internal` folder, so a copied EXE alone stops with “Failed to load Python DLL”. Copy the whole `Sample Organizer` folder instead, or build the single-file version with `Build_Exe_Einzeln.bat`: it creates one `Sample Organizer.exe` for any folder, including the Desktop (the first start takes a few seconds longer).
+> **Building from source:** `Build_Exe.bat` creates the folder build (`Sample Organizer.exe` plus `_internal` – keep both together), `Build_Exe_Einzeln.bat` creates the single file in `Einzeln\`.
 
 ### macOS
 
@@ -113,15 +109,11 @@ MIT License – free to use, modify and share. See [LICENSE](LICENSE).
 
 ### Download
 
-1. Öffne das [neueste Release](https://github.com/Phitunednb/Sample-Organizer/releases/latest).
-2. Lade **`Sample_Organizer_Windows.zip`** herunter – ohne Konto.
-3. Entpacke die ZIP und starte **`Sample Organizer.exe`** aus dem entpackten Ordner `Sample Organizer`.
+1. Öffne das [neueste Release](https://github.com/Phitunednb/Sample-Organizer/releases/latest) und lade **`Sample_Organizer.exe`** herunter – ohne Konto.
+2. Starte sie aus jedem Ordner, auch vom Desktop; alles steckt in dieser einen Datei.
+3. Beim ersten Start kann „Windows hat den PC geschützt“ erscheinen: **Weitere Informationen** → **Trotzdem ausführen**. Der erste Start dauert außerdem ein paar Sekunden länger, weil sich die Datei in einen Temp-Ordner entpackt.
 
-> **Windows SmartScreen:** Beim ersten Start einer selbst erstellten `.exe` kann „Windows hat den PC geschützt“ erscheinen. Das ist bei unbekannten Programmen normal – über **Weitere Informationen** → **Trotzdem ausführen** startest du die App. Die Analyse läuft komplett offline.
-
-Die ZIP muss `Sample Organizer.exe` und den Ordner `_internal` zusammenhalten. Die EXE nicht aus ihrem Ordner herausziehen.
-
-> **Warum die EXE allein nicht startet:** der Download ist ein Ordner-Build – die EXE lädt `python*.dll` aus ihrem Ordner `_internal`. Eine einzeln kopierte EXE bricht deshalb mit „Failed to load Python DLL“ ab. Kopiere den ganzen Ordner `Sample Organizer` – oder baue die Einzeldatei mit `Build_Exe_Einzeln.bat`: dabei entsteht genau eine `Sample Organizer.exe` für jeden Ordner, auch für den Desktop (der erste Start dauert ein paar Sekunden länger).
+> **Selbst bauen:** `Build_Exe.bat` erzeugt den Ordner-Build (`Sample Organizer.exe` mit `_internal` – beides zusammen lassen), `Build_Exe_Einzeln.bat` die Einzeldatei in `Einzeln\`.
 
 ### macOS
 
